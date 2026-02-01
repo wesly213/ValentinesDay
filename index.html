@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine's Day Card</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #ffe6f2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        .card {
+            background-color: white;
+            border: 2px solid #ff69b4;
+            border-radius: 10px;
+            padding: clamp(15px, 5vw, 20px);
+            max-width: min(90vw, 400px);
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 1;
+            animation: cardFadeIn 1s ease-out;
+        }
+        @keyframes cardFadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .heart {
+            color: white;
+            font-size: clamp(30px, 10vw, 50px);
+            background-color: #ff1493;
+            border-radius: 50%;
+            padding: 10px;
+            display: inline-block;
+            animation: heartBeat 1.5s infinite;
+        }
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .message {
+            font-size: clamp(14px, 5vw, 18px);
+            color: #333;
+            margin: clamp(15px, 5vw, 20px) 0;
+            animation: messageSlideIn 1s ease-out;
+        }
+        @keyframes messageSlideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .question {
+            font-size: clamp(18px, 6vw, 24px);
+            font-weight: bold;
+            color: #ff69b4;
+            display: none;
+            animation: questionFadeIn 0.5s ease-out;
+        }
+        @keyframes questionFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .options {
+            display: none;
+            margin-top: 20px;
+            animation: optionsFadeIn 0.5s ease-out;
+            justify-content: center;
+            gap: 20px;
+        }
+        @keyframes optionsFadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option {
+            font-size: clamp(14px, 5vw, 18px);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .response {
+            font-size: clamp(16px, 5vw, 20px);
+            font-weight: bold;
+            color: #ff1493;
+            margin-top: 20px;
+            display: none;
+            animation: responseFadeIn 0.5s ease-out;
+        }
+        @keyframes responseFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .button {
+            background-color: #ff69b4;
+            color: white;
+            border: none;
+            padding: clamp(8px, 3vw, 10px) clamp(15px, 5vw, 20px);
+            font-size: clamp(14px, 5vw, 18px);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+            animation: buttonBounce 2s infinite;
+        }
+        @keyframes buttonBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .button:hover {
+            background-color: #ff1493;
+            transform: scale(1.05);
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+        @media (max-width: 600px) {
+            .card {
+                padding: 15px;
+            }
+            .options {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="heart">🤍</div>
+        <div class="message">Happy Valentine's Day!</div>
+        <button class="button" id="valentineButton">Click Me!</button>
+        <div class="question" id="newMessage">Will You 🐝 My Valentine Again?</div>
+        <div class="options" id="options">
+            <label class="option">
+                <input type="radio" name="valentineChoice" value="yes"> Yes
+            </label>
+            <label class="option">
+                <input type="radio" name="valentineChoice" value="no"> No
+            </label>
+        </div>
+        <div class="response" id="response"></div>
+    </div>
+    <canvas id="confettiCanvas"></canvas>
+
+    <script>
+        const button = document.getElementById('valentineButton');
+        const newMessage = document.getElementById('newMessage');
+        const options = document.getElementById('options');
+        const response = document.getElementById('response');
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Load the rose image
+        const roseImage = new Image();
+        roseImage.src = 'roses.png'; // Assuming the image is in the same directory
+
+        // Set canvas size to full window
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Particles array
+        let particles = [];
+
+        function createRoseParticle() {
+            return {
+                type: 'rose',
+                x: Math.random() * canvas.width,
+                y: -10,
+                vx: (Math.random() - 0.5) * 4,
+                vy: Math.random() * 3 + 1,
+                size: Math.random() * 20 + 20, // Size for the rose image
+                rotation: 0,
+                rotationSpeed: (Math.random() - 0.5) * 0.1,
+                life: 200
+            };
+        }
+
+        function createEmojiParticle(emoji) {
+            return {
+                type: 'emoji',
+                x: Math.random() * canvas.width,
+                y: -10,
+                vx: (Math.random() - 0.5) * 4,
+                vy: Math.random() * 3 + 1,
+                emoji: emoji,
+                size: Math.random() * 20 + 20,
+                rotation: 0,
+                rotationSpeed: (Math.random() - 0.5) * 0.1,
+                life: 200
+            };
+        }
+
+        function updateParticles() {
+            particles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rotation += p.rotationSpeed;
+                p.life--;
+                if (p.life <= 0 || p.y > canvas.height) {
+                    particles.splice(i, 1);
+                }
+            });
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                if (p.type === 'rose') {
+                    ctx.drawImage(roseImage, -p.size / 2, -p.size / 2, p.size, p.size);
+                } else if (p.type === 'emoji') {
+                    ctx.font = `${p.size}px Arial`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(p.emoji, 0, 0);
+                }
+                ctx.restore();
+            });
+        }
+
+        function animate() {
+            updateParticles();
+            drawParticles();
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        button.addEventListener('click', () => {
+            // Hide button and show new message and options with animation
+            button.style.display = 'none';
+            newMessage.style.display = 'block';
+            options.style.display = 'flex';
+            newMessage.style.animationPlayState = 'running';
+            options.style.animationPlayState = 'running';
+
+            // Create a lot of initial pink roses
+            for (let i = 0; i < 300; i++) {
+                particles.push(createRoseParticle());
+            }
+        });
+
+        // Handle radio button changes
+        document.querySelectorAll('input[name="valentineChoice"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                if (e.target.value === 'yes') {
+                    response.textContent = 'YAYYY I LOVE YOU SO MUCH MY BABY🥰🤍🌷!!!';
+                    response.style.display = 'block';
+                    response.style.animationPlayState = 'running';
+                    // Add a lot more pink roses
+                    for (let i = 0; i < 300; i++) {
+                        particles.push(createRoseParticle());
+                    }
+                } else if (e.target.value === 'no') {
+                    response.textContent = 'Not A Chance baby hehe 😜';
+                    response.style.display = 'block';
+                    response.style.animationPlayState = 'running';
+                    // Add laughing emojis
+                    for (let i = 0; i < 50; i++) {
+                        particles.push(createEmojiParticle('😂'));
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
